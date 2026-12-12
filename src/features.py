@@ -10,6 +10,10 @@ never duplicate this logic inline, to guarantee identical behavior.
 import numpy as np
 import pandas as pd
 
+# NOTE: validation.py's EXPECTED_COLUMNS lists the raw input names for these
+# same six fields, before renaming/derivation. Not automatically kept in sync
+# with this list — if a raw name changes in _RENAME_MAP below, update both.
+
 FEATURE_COLUMNS = [
     "air_temp_K", "process_temp_K", "rot_speed_rpm", "torque_Nm",
     "tool_wear_min", "power_W", "torque_x_wear", "temp_diff_K",
@@ -47,26 +51,28 @@ def encode_type(df: pd.DataFrame) -> pd.DataFrame:
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
     """
     Full pipeline: raw readings in, model-ready feature matrix out.
-
+    
     Expects a DataFrame with columns: Type, Air temperature [K],
     Process temperature [K], Rotational speed [rpm], Torque [Nm],
     Tool wear [min]. Extra columns (Product ID, flags, etc.) are ignored,
     not dropped by name, so this works whether or not they're present.
-
+    
     Returns a DataFrame with exactly FEATURE_COLUMNS, in that order.
     """
-    df = add_derived_features(df)
-    df = encode_type(df)
+    df = add_derived_features(df)      # adds Power [W], Torque x Tool wear, Temp diff [K]
+                                         # — reads raw bracket-named columns, writes new bracket-named ones
+    df = encode_type(df)               # consumes "Type", produces Type_L/M/H
+                                         # — raw column untouched otherwise
 
     df = df.rename(columns={
         "Power [W]": "power_W",
         "Torque x Tool wear": "torque_x_wear",
         "Temp diff [K]": "temp_diff_K",
-        **_RENAME_MAP,
+        **_RENAME_MAP,                  # maps "Air temperature [K]" -> "air_temp_K", etc.
     })
 
     missing = [c for c in FEATURE_COLUMNS if c not in df.columns]
     if missing:
-        raise ValueError(f"Missing expected columns after feature build: {missing}")
+        raise ValueError(...)
 
-    return df[FEATURE_COLUMNS]
+    return df[FEATURE_COLUMNS]          # FEATURE_COLUMNS = the 11 snake_case names
