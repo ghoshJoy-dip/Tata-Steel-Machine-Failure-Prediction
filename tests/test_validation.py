@@ -47,7 +47,7 @@ def test_extra_columns_allowed_and_dropped():
 
 def test_duplicate_column_names_rejected():
     df = _good_df()
-    df.insert(0, "Type", df["Type"])  # add a second "Type" column, nothing else changes
+    df.insert(0, "Type", df["Type"], allow_duplicates=True)
     result = validate_csv(df)
     assert result["valid"] is False
     assert any("Duplicate" in e for e in result["errors"])
